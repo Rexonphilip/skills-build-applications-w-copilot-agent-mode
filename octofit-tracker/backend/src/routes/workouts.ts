@@ -1,30 +1,41 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
+import Workout from '../models/workout.js';
 
 const workoutsRouter = Router();
 
 // GET /api/workouts - Get all workout suggestions
-workoutsRouter.get('/', (req: Request, res: Response) => {
-  res.json({ 
-    message: 'Workouts endpoint',
-    workouts: []
-  });
+workoutsRouter.get('/', async (req: Request, res: Response) => {
+  try {
+    const workouts = await Workout.find().sort({ difficulty: 1, durationMinutes: 1 });
+    res.json({ message: 'Workouts endpoint', count: workouts.length, workouts });
+  } catch (error) {
+    res.status(500).json({ message: 'Failed to fetch workouts', error });
+  }
 });
 
 // POST /api/workouts - Create a new workout
-workoutsRouter.post('/', (req: Request, res: Response) => {
-  res.status(201).json({ 
-    message: 'Workout created',
-    workout: req.body
-  });
+workoutsRouter.post('/', async (req: Request, res: Response) => {
+  try {
+    const workout = await Workout.create(req.body);
+    res.status(201).json({ message: 'Workout created', workout });
+  } catch (error) {
+    res.status(400).json({ message: 'Failed to create workout', error });
+  }
 });
 
 // GET /api/workouts/:id - Get workout by ID
-workoutsRouter.get('/:id', (req: Request, res: Response) => {
-  res.json({ 
-    message: `Workout ${req.params.id}`,
-    workoutId: req.params.id
-  });
+workoutsRouter.get('/:id', async (req: Request, res: Response) => {
+  try {
+    const workout = await Workout.findById(req.params.id);
+    if (!workout) {
+      res.status(404).json({ message: 'Workout not found' });
+      return;
+    }
+    res.json({ message: `Workout ${req.params.id}`, workout });
+  } catch (error) {
+    res.status(400).json({ message: 'Failed to fetch workout', error });
+  }
 });
 
 export default workoutsRouter;
